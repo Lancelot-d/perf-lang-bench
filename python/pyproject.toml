@@ -1,0 +1,14 @@
+[project]
+name = "perf-python-api"
+version = "0.1.0"
+description = "Python (FastAPI) implementation of the primes benchmark API"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi==0.115.6",
+    # [standard] adds uvloop and httptools. Without them uvicorn falls back to
+    # asyncio and the pure-Python h11 parser, which halves throughput.
+    "uvicorn[standard]==0.34.0",
+]
+
+[tool.uv]
+package = false

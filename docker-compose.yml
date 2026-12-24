@@ -1,0 +1,47 @@
+# Local-only benchmark stack. Not part of the root compose (never deployed to the VM).
+# Each API gets the same CPU and memory ceiling so the comparison is fair.
+#
+#   docker compose up -d --build python-api rust-api go-api
+#   docker compose --profile bench run --rm k6
+
+x-api-limits: &api-limits
+  cpus: "4.0"
+  mem_limit: 1g
+  memswap_limit: 1g
+
+services:
+  python-api:
+    <<: *api-limits
+    build: ./python
+    container_name: perf-python-api
+    ports:
+      - "127.0.0.1:8001:8000"
+
+  rust-api:
+    <<: *api-limits
+    build: ./rust
+    container_name: perf-rust-api
+    ports:
+      - "127.0.0.1:8002:8000"
+
+  go-api:
+    <<: *api-limits
+    build: ./go
+    container_name: perf-go-api
+    ports:
+      - "127.0.0.1:8003:8000"
+
+  k6:
+    image: grafana/k6:0.58.0
+    profiles: ["bench"]
+    volumes:
+      - ./loadtest:/scripts:ro
+      - ${RESULTS_DIR:-./results}:/results
+    command: ["run", "/scripts/primes.js"]
+    environment:
+      TARGET: ${TARGET:-http://python-api:8000}
+      VUS: ${VUS:-50}
+      DURATION: ${DURATION:-60s}
+      N: ${N:-200000}
+      RATE: ${RATE:-0}
+      LABEL: ${LABEL:-run}
